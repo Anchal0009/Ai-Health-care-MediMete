@@ -31,41 +31,69 @@ Rules:
 ${info ? `User health profile: ${info}` : ''}`;
 }
 
-async function askAI(history, profile) {
-  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
-  const system = systemPrompt(profile);
+// OpenAI-compatible providers (all have free tiers)
+const COMPAT = {
+  mistral: {
+    url: 'https://api.mistral.ai/v1/chat/completions',
+    key: 'MISTRAL_API_KEY',
+    model: 'mistral-small-latest'
+  },
+  groq: {
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    key: 'GROQ_API_KEY',
+    model: 'llama-3.3-70b-versatile'
+  },
+  openrouter: {
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    key: 'OPENROUTER_API_KEY',
+    model: 'openrouter/free'
+  },
+  cloudflare: {
+    get url() {
+      return `https://api.cloudflare.com/client/v4/accounts/${process.env.CF_ACCOUNT_ID}/ai/v1/chat/completions`;
+    },
+    key: 'CF_API_TOKEN',
+    model: '@cf/meta/llama-3.1-8b-instruct'
+  }
+};
 
-  if (provider === 'groq') {
-    if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY is not set');
-    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+async function askAI(history, profile) {
+  const provider = (process.env.AI_PROVIDER || 'openrouter').toLowerCase();
+  const system = systemPrompt(profile);
+  const messages = [{ role: 'system', content: system }, ...history.map((m) => ({ role: m.role, content: m.content }))];
+
+  if (COMPAT[provider]) {
+    const cfg = COMPAT[provider];
+    if (!process.env[cfg.key]) throw new Error(cfg.key + ' is not set');
+    if (provider === 'cloudflare' && !process.env.CF_ACCOUNT_ID) throw new Error('CF_ACCOUNT_ID is not set');
+    const r = await fetch(cfg.url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + process.env.GROQ_API_KEY },
-      body: JSON.stringify({
-        model: process.env.AI_MODEL || 'llama-3.3-70b-versatile',
-        max_tokens: 1000,
-        messages: [{ role: 'system', content: system }, ...history.map((m) => ({ role: m.role, content: m.content }))]
-      })
+      headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + process.env[cfg.key] },
+      body: JSON.stringify({ model: process.env.AI_MODEL || cfg.model, max_tokens: 1000, messages })
     });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data?.error?.message || 'Groq request failed');
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data?.error?.message || data?.errors?.[0]?.message || provider + ' request failed');
     return data.choices?.[0]?.message?.content || 'No response';
   }
 
-  // default: Google Gemini (free tier)
-  if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is not set');
-  const model = process.env.AI_MODEL || 'gemini-2.5-flash';
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: history.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: 1000 }
-    })
-  });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data?.error?.message || 'Gemini request failed');
-  return (data.candidates?.[0]?.content?.parts || []).map((x) => x.text).join('') || 'No response';
+  if (provider === 'gemini') {
+    if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is not set');
+    const model = process.env.AI_MODEL || 'gemini-2.5-flash';
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: history.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: 1000 }
+      })
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data?.error?.message || 'Gemini request failed');
+    return (data.candidates?.[0]?.content?.parts || []).map((x) => x.text).join('') || 'No response';
+  }
+
+  throw new Error('Unknown AI_PROVIDER: ' + provider);
 }
 
 // list chats
