@@ -2,6 +2,8 @@
 
 Full-stack app: **Node.js + Express**, **MongoDB Atlas (Mongoose)**, **JWT auth**, **Free AI API (Mistral / Cloudflare / OpenRouter / Groq / Gemini)**, vanilla HTML/CSS/JS frontend (Express se serve hota hai, isliye Render par ek hi service chahiye).
 
+live link - https://ai-health-care-rsd5.onrender.com/
+
 ## Features
 - Register / Login (bcrypt + JWT)
 - AI health chat (Hindi / English / Hinglish)
