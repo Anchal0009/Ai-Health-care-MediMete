@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MediMate · AI Healthcare Assistant</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🩺</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="authView" class="auth">
+  <div class="auth-card">
+    <h1>MediMate</h1>
+    <p class="sub">Apne symptoms batayein, general health guidance paayein. Hindi, English ya Hinglish.</p>
+    <div class="tabs">
+      <button id="tabLogin" class="active" type="button">Log in</button>
+      <button id="tabReg" type="button">Create account</button>
+    </div>
+    <input id="name" placeholder="Full name" autocomplete="name" hidden>
+    <input id="email" type="email" placeholder="Email" autocomplete="email">
+    <input id="password" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+    <button id="authBtn" class="primary" type="button">Log in</button>
+    <p id="authErr" class="err" role="alert"></p>
+    <p class="note">MediMate general information deta hai. Yeh doctor ka replacement nahi hai.</p>
+  </div>
+</section>
+
+<section id="appView" class="app" hidden>
+  <aside id="sidebar">
+    <div class="side-head">
+      <strong>MediMate</strong>
+      <button id="newChat" type="button">New chat</button>
+    </div>
+    <ul id="chatList"></ul>
+    <div class="side-foot">
+      <button id="profileBtn" type="button">Health profile</button>
+      <button id="logout" type="button">Log out</button>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <button id="menu" type="button" aria-label="Chats">☰</button>
+      <span id="who"></span>
+    </header>
+    <div id="messages" aria-live="polite"></div>
+    <div id="empty" class="empty">
+      <h2>Aaj aap kaisa feel kar rahe hain?</h2>
+      <div class="chips">
+        <button type="button">Mujhe 2 din se bukhar aur sar dard hai</button>
+        <button type="button">What helps with acid reflux at night?</button>
+        <button type="button">Kab doctor ko dikhana chahiye cough ke liye?</button>
+      </div>
+    </div>
+    <div class="composer">
+      <textarea id="input" rows="1" maxlength="2000" placeholder="Apne symptoms ya sawal likhein…"></textarea>
+      <button id="send" class="primary" type="button">Send</button>
+    </div>
+    <p class="note foot">Emergency mein 112 / 108 par call karein. AI galti kar sakta hai.</p>
+  </main>
+</section>
+
+<dialog id="profileDlg">
+  <h3>Health profile</h3>
+  <p class="sub">Yeh details AI ke jawab ko aapke liye behtar banati hain.</p>
+  <input id="pAge" type="number" min="0" max="120" placeholder="Age">
+  <input id="pGender" placeholder="Gender">
+  <input id="pAllergies" placeholder="Allergies (e.g. penicillin)">
+  <input id="pConditions" placeholder="Existing conditions (e.g. diabetes)">
+  <div class="row">
+    <button id="pCancel" type="button">Cancel</button>
+    <button id="pSave" class="primary" type="button">Save profile</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
